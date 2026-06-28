@@ -473,7 +473,13 @@ export async function execCommand(
     cwd,
     env: { FORCE_COLOR: '0', ...env },
     lines: true,
-    stdio: 'pipe',
+    // Close the child's stdin (map it to the null device) instead of leaving an
+    // open, empty pipe. On Windows, commands like `vp run tauri build` shell out
+    // to package managers through PowerShell `.ps1` wrappers, which read stdin
+    // (`$MyInvocation.ExpectingInput`) and block forever on a never-closing pipe,
+    // hanging the job for hours. We never feed stdin here, so ignoring it is safe.
+    // See https://github.com/voidzero-dev/setup-vp/issues/90
+    stdio: ['ignore', 'pipe', 'pipe'],
     reject: false,
   });
 
